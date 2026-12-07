@@ -1,0 +1,35 @@
+# ==============================================================================
+# Konfigurasi Keamanan Apache (.htaccess) — Wish Wash Wosh
+# Bagian Security (Maul) - Konsep A5 (Authorization & Server Hardening)
+# ==============================================================================
+
+# 1. Nonaktifkan Directory Listing (Mencegah daftar isi folder tampil di browser)
+Options -Indexes
+
+# 2. Custom Error Pages (403 Forbidden & 404 Not Found)
+# CATATAN INTEGRASI:
+# Sesuaikan prefix "/wishwashwosh" di bawah ini dengan nama folder proyek Anda
+# di dalam htdocs (XAMPP) atau www (Laragon).
+# Contoh: jika folder Anda bernama "wish-wash-wosh", ubah menjadi:
+#   ErrorDocument 403 /wish-wash-wosh/error/403.php
+#   ErrorDocument 404 /wish-wash-wosh/error/404.php
+ErrorDocument 403 /wishwashwosh/error/403.php
+ErrorDocument 404 /wishwashwosh/error/404.php
+
+# 3. Proteksi File Sensitif (.htaccess, *.sql, *.log, dan file log teks)
+<FilesMatch "(^\.htaccess|\.(sql|log|bak|ini|env)$|^system_log\.txt$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# 4. Header Keamanan Dasar (Tambahan Hardening XSS & MIME Sniffing)
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wish Wash Wosh — Interactive UI Preview (HTML)</title>
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    boxShadow: {
+                        bento: '0 1px 2px rgba(16, 24, 40, 0.03), 0 4px 16px rgba(16, 24, 40, 0.02)',
+                        'bento-hover': '0 4px 20px rgba(16, 24, 40, 0.06)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: #F4F6F8;
+            color: #111111;
+        }
+        .font-mono-data {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+            font-variant-numeric: tabular-nums;
+        }
+        .bento-card {
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 1.5rem;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+        }
+        .screen { display: none; }
+        .screen.active { display: flex; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #FFFFFF !important; }
+        }
+    </style>
+</head>
+<body class="bg-[#F4F6F8] text-[#111111] antialiased min-h-screen flex flex-col">
+
+<!-- =========================================================
+     BAR NAVIGASI DEMO (Bisa disembunyikan 1 klik untuk screenshot)
+     ========================================================= -->
+<div id="demoBar" class="no-print sticky top-0 z-50 bg-[#111111] text-white border-b border-white/10 px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5">
+            <span class="px-2.5 py-1 rounded-full bg-[#9EF05B] text-[#111111] text-[11px] font-extrabold tracking-tight">
+                HTML DEMO
+            </span>
+            <select id="screenPicker" onchange="goScreen(this.value)"
+                    class="bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold rounded-full px-3.5 py-1.5 focus:outline-none cursor-pointer">
+                <optgroup label="1. Autentikasi &amp; Keamanan" class="text-black">
+                    <option value="login">Login — Normal</option>
+                    <option value="login-err">Login — Error Salah Password (2/3)</option>
+                    <option value="blokir">Blokir Salah 3x (Countdown 30s)</option>
+                    <option value="lockscreen">Lockscreen (Kunci Layar)</option>
+                </optgroup>
+                <optgroup label="2. Role Admin" class="text-black">
+                    <option value="admin-dashboard">Admin — Dashboard</option>
+                    <option value="admin-users">Admin — Data User (Aktif/Nonaktif)</option>
+                    <option value="admin-layanan">Admin — Paket Layanan</option>
+                    <option value="admin-logs">Admin — Activity Log</option>
+                </optgroup>
+                <optgroup label="3. Role Kasir" class="text-black">
+                    <option value="kasir-dashboard">Kasir — Dashboard</option>
+                    <option value="kasir-transaksi">Kasir — Transaksi Baru (Auto-Hitung)</option>
+                    <option value="kasir-daftar">Kasir — Daftar Cucian</option>
+                    <option value="kasir-nota">Kasir — Cetak Struk Nota</option>
+                </optgroup>
+                <optgroup label="4. Role Owner (Read-Only)" class="text-black">
+                    <option value="owner-dashboard">Owner — Overview Omzet</option>
+                    <option value="owner-laporan">Owner — Laporan &amp; Filter Tanggal</option>
+                    <option value="owner-logs">Owner — Activity Log (Read-Only)</option>
+                </optgroup>
+                <optgroup label="5. Halaman Error &amp; Pembatasan" class="text-black">
+                    <option value="error-403">Error 403 Forbidden (Redirect 4s)</option>
+                    <option value="error-404">Error 404 Not Found</option>
+                    <option value="error-jam">Pembatasan Jam Kerja Kasir (07–21 WIB)</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button type="button" onclick="stepScreen(-1)" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold">&larr; Prev</button>
+            <button type="button" onclick="stepScreen(1)" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold">Next &rarr;</button>
+            <button type="button" onclick="toggleDemoBar(true)" class="px-3.5 py-1.5 rounded-full bg-[#FEF08A] text-[#111111] text-xs font-bold hover:bg-[#FACC15]">
+                Mode Screenshot (Sembunyikan Bar)
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Tombol kecil mengambang saat Demo Bar disembunyikan -->
+<button id="showDemoBarBtn" type="button" onclick="toggleDemoBar(false)"
+        class="hidden no-print fixed bottom-4 right-4 z-50 px-4 py-2 rounded-full bg-[#111111]/90 text-white text-xs font-semibold shadow-lg hover:bg-[#111111]">
+    Tampilkan Menu Demo
+</button>
+
+<!-- =========================================================
+     SHARED DYNAMIC NAVBAR (Muncul hanya di halaman Role)
+     ========================================================= -->
+<header id="roleNavbar" class="hidden sticky top-0 z-40 no-print bg-[#F4F6F8]/90 backdrop-blur-md border-b border-gray-200/70">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="h-20 flex items-center justify-between gap-4">
+            <!-- Brand -->
+            <button type="button" id="navBrandBtn" class="flex items-center gap-3 text-left group shrink-0">
+                <div class="w-10 h-10 rounded-2xl bg-[#111111] flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5 text-[#9EF05B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"/>
+                        <path d="M7.5 13.5c1.5-2 3-2 4.5 0s3 2 4.5 0"/>
+                        <circle cx="15" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+                    </svg>
+                </div>
+                <div class="leading-tight">
+                    <span class="block text-[15px] font-bold tracking-tight text-[#111111]">Wish Wash Wosh</span>
+                    <span class="block text-[11px] font-medium text-gray-500">Laundry Management</span>
+                </div>
+            </button>
+
+            <!-- Center Pill Tabs -->
+            <nav id="navPills" class="hidden md:flex items-center bg-white border border-gray-200/90 rounded-full p-1.5 shadow-bento"></nav>
+
+            <!-- Right User + Lock + Logout -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="hidden sm:flex items-center gap-2.5 bg-white border border-gray-200/90 rounded-full pl-1.5 pr-3.5 py-1.5">
+                    <div id="navInitials" class="w-7 h-7 rounded-full bg-[#111111] text-white text-xs font-semibold flex items-center justify-center">EP</div>
+                    <div class="leading-none">
+                        <p id="navUserName" class="text-xs font-semibold text-[#111111]">Excel Pratama</p>
+                        <span id="navRoleBadge" class="inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border bg-[#ECFCCB] text-[#3F6212] border-[#D9F99D]">Admin</span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openLockFromCurrent()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-gray-200 text-xs font-semibold text-[#111111] hover:bg-[#FEF08A] hover:border-[#FACC15] transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    <span>Lock</span>
+                </button>
+
+                <button type="button" onclick="goScreen('login')"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#111111] text-xs font-semibold text-white hover:bg-gray-800 transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    <span class="hidden sm:inline">Logout</span>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile pills -->
+        <div id="navPillsMobile" class="md:hidden pb-3 flex flex-wrap gap-1.5"></div>
+    </div>
+</header>
+
+<!-- =========================================================
+     1. SCREEN: LOGIN (NORMAL & ERROR 2/3)
+     ========================================================= -->
+<section id="screen-login" class="screen active flex-1 flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-[980px] grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Left Brand -->
+        <div class="lg:col-span-5 flex flex-col gap-5">
+            <div class="bento-card p-7 flex-1 flex flex-col justify-between bg-white">
+                <div>
+                    <div class="flex items-center gap-3 mb-8">
+                        <div class="w-11 h-11 rounded-2xl bg-[#111111] flex items-center justify-center">
+                            <svg class="w-5 h-5 text-[#9EF05B]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="9"/>
+                                <path d="M7.5 13.5c1.5-2 3-2 4.5 0s3 2 4.5 0"/>
+                                <circle cx="15" cy="8.5" r="1" fill="currentColor" stroke="none"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h1 class="text-base font-bold tracking-tight">Wish Wash Wosh</h1>
+                            <p class="text-xs text-gray-500">Sistem Manajemen Laundry</p>
+                        </div>
+                    </div>
+                    <h2 class="text-3xl font-extrabold tracking-tight leading-[1.15]">
+                        Kelola cucian bersih,<br>cepat, dan aman.
+                    </h2>
+                    <p class="mt-3.5 text-sm text-gray-500 leading-relaxed">
+                        Portal operasional terpadu untuk <span class="text-[#111111] font-medium">Admin</span>, <span class="text-[#111111] font-medium">Kasir</span>, dan <span class="text-[#111111] font-medium">Owner</span> dengan kontrol akses berlapis berbasis Konsep Keamanan A5.
+                    </p>
+                </div>
+                <div class="mt-8 pt-6 border-t border-gray-100 grid grid-cols-2 gap-3">
+                    <div class="rounded-2xl bg-[#ECFCCB] p-3.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#3F6212]">Proteksi Login</p>
+                        <p class="mt-1 font-mono-data text-lg font-bold">Maks 3x</p>
+                        <p class="text-[11px] text-[#3F6212]/80 mt-0.5">Blokir otomatis 30 dtk</p>
+                    </div>
+                    <div class="rounded-2xl bg-[#FEF08A]/75 p-3.5">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-[#854D0E]">Jam Kasir</p>
+                        <p class="mt-1 font-mono-data text-lg font-bold">07–21</p>
+                        <p class="text-[11px] text-[#854D0E]/80 mt-0.5">Operasional WIB</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bento-card p-5 bg-white">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Pilih Akun Demo Cepat</span>
+                    <span class="font-mono-data text-[11px] text-gray-400">Klik untuk isi</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="fillLogin('admin','admin123')" class="p-3 rounded-2xl border border-gray-200 hover:border-[#111111] hover:bg-[#ECFCCB]/60 text-left transition-all">
+                        <span class="block text-xs font-bold">Admin</span>
+                        <span class="font-mono-data text-[10px] text-gray-500">admin</span>
+                    </button>
+                    <button type="button" onclick="fillLogin('kasir','kasir123')" class="p-3 rounded-2xl border border-gray-200 hover:border-[#111111] hover:bg-[#FEF08A]/60 text-left transition-all">
+                        <span class="block text-xs font-bold">Kasir</span>
+                        <span class="font-mono-data text-[10px] text-gray-500">kasir</span>
+                    </button>
+                    <button type="button" onclick="fillLogin('owner','owner123')" class="p-3 rounded-2xl border border-gray-200 hover:border-[#111111] hover:bg-gray-100 text-left transition-all">
+                        <span class="block text-xs font-bold">Owner</span>
+                        <span class="font-mono-data text-[10px] text-gray-500">owner</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Login Form -->
+        <div class="lg:col-span-7 bento-card p-7 sm:p-9 bg-white flex flex-col justify-between">
+            <div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F6F8] text-xs font-semibold text-gray-600">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#9EF05B]"></span>
+                    Authentication Portal
+                </span>
+                <h3 class="mt-3 text-2xl font-bold tracking-tight">Masuk ke Akun</h3>
+                <p class="mt-1 text-sm text-gray-500">Masukkan kredensial Anda sesuai peran yang terdaftar.</p>
+
+                <!-- Alert Salah Password -->
+                <div id="loginErrBox" class="hidden mt-6 flex items-start gap-3 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900">
+                    <div class="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0 font-bold">!</div>
+                    <div class="flex-1">
+                        <p id="loginErrTitle" class="text-sm font-bold text-red-900">Password salah (Percobaan 2/3)</p>
+                        <p class="text-xs text-red-700 mt-0.5">Periksa kembali username atau kata sandi Anda. Akun akan diblokir sementara selama 30 detik jika gagal 3 kali berturut-turut.</p>
+                    </div>
+                    <span id="loginErrBadge" class="font-mono-data text-xs font-bold px-2.5 py-1 rounded-full bg-red-100 text-red-700 shrink-0">2/3</span>
+                </div>
+
+                <form id="demoLoginForm" class="mt-7 space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-2">Username</label>
+                        <input id="loginUser" type="text" placeholder="admin, kasir, atau owner"
+                               class="w-full px-4 py-3.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-medium focus:bg-white focus:border-[#111111] focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-600 mb-2">Password</label>
+                        <input id="loginPass" type="password" placeholder="Masukkan kata sandi"
+                               class="w-full px-4 py-3.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-medium focus:bg-white focus:border-[#111111] focus:outline-none">
+                    </div>
+                    <div class="pt-1 flex flex-col sm:flex-row gap-3">
+                        <button type="submit" class="flex-1 px-6 py-3.5 rounded-2xl bg-[#111111] text-white text-sm font-semibold hover:bg-gray-800">
+                            Masuk Sekarang &rarr;
+                        </button>
+                        <button type="button" onclick="triggerWrongLogin()" class="px-4 py-3.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-red-50 hover:text-red-700">
+                            Simulasi Salah Password
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="mt-8 pt-5 border-t border-gray-100">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2.5">Shortcut Halaman Keamanan UI</p>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="goScreen('login-err')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F6F8] hover:bg-red-50 hover:text-red-700">Error 2/3</button>
+                    <button type="button" onclick="goScreen('blokir')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F6F8] hover:bg-[#FEF08A]">Blokir 30s</button>
+                    <button type="button" onclick="goScreen('lockscreen')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F6F8] hover:bg-[#FEF08A]">Lockscreen</button>
+                    <button type="button" onclick="goScreen('error-403')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F6F8] hover:bg-gray-200">Error 403</button>
+                    <button type="button" onclick="goScreen('error-404')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F6F8] hover:bg-gray-200">Error 404</button>
+                    <button type="button" onclick="goScreen('error-jam')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-[#F4F6F8] hover:bg-[#ECFCCB]">Jam Kerja Kasir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     2. SCREEN: BLOKIR 30 DETIK (BRUTE FORCE)
+     ========================================================= -->
+<section id="screen-blokir" class="screen flex-1 flex-col items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md bento-card p-8 sm:p-9 bg-white text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#FEF08A]/75 border border-[#FACC15]/60 text-[#854D0E] text-xs font-semibold mb-6">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            Authentication &middot; Brute Force Guard
+        </div>
+        <div class="relative w-36 h-36 mx-auto my-2 flex items-center justify-center">
+            <svg class="w-36 h-36 -rotate-90" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#F3F4F6" stroke-width="8"/>
+                <circle id="blokirRing" cx="60" cy="60" r="52" fill="none" stroke="#111111" stroke-width="8" stroke-linecap="round" stroke-dasharray="326.73" stroke-dashoffset="0" class="transition-all duration-1000 ease-linear"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="blokirText" class="font-mono-data text-3xl font-bold">00:30</span>
+                <span class="text-[11px] font-medium text-gray-400 uppercase tracking-wider">Detik</span>
+            </div>
+        </div>
+        <h1 class="mt-5 text-2xl font-bold tracking-tight">Login Diblokir Sementara</h1>
+        <p class="mt-2.5 text-sm text-gray-500 leading-relaxed">
+            Anda salah memasukkan password <span class="font-mono-data font-semibold text-[#111111]">3/3</span> kali berturut-turut. Silakan tunggu hingga penghitung selesai.
+        </p>
+        <div class="mt-6 p-4 rounded-2xl bg-[#F4F6F8] border border-gray-200/80 text-left space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-gray-500">Status Proteksi</span><span id="blokirPill" class="px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">Terkunci (30 dtk)</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Percobaan Gagal</span><span class="font-mono-data font-semibold">3 dari 3</span></div>
+        </div>
+        <div class="mt-7 space-y-3">
+            <button id="blokirBackBtn" type="button" disabled onclick="goScreen('login')"
+                    class="w-full px-5 py-3.5 rounded-2xl text-sm font-semibold bg-gray-200 text-gray-400 cursor-not-allowed">
+                Tunggu 30 detik untuk masuk kembali
+            </button>
+            <div class="flex justify-center gap-4 text-xs text-gray-400">
+                <button type="button" onclick="startBlokirTimer(30)" class="hover:text-[#111111] underline">Ulangi 30s</button>
+                <button type="button" onclick="startBlokirTimer(0)" class="hover:text-[#111111] underline">Preview 0s (Terbuka)</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     3. SCREEN: LOCKSCREEN
+     ========================================================= -->
+<section id="screen-lockscreen" class="screen flex-1 flex-col items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md bento-card p-8 sm:p-9 bg-white">
+        <div class="flex items-center justify-between mb-6">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FEF08A]/80 text-[#854D0E] text-xs font-semibold">Sesi Terkunci</span>
+            <span id="lockClock" class="font-mono-data text-xs font-semibold text-gray-500">21:15 WIB</span>
+        </div>
+        <div class="flex flex-col items-center text-center">
+            <div id="lockInitials" class="w-20 h-20 rounded-3xl bg-[#111111] text-white text-2xl font-bold flex items-center justify-center">EP</div>
+            <h1 id="lockName" class="mt-4 text-xl font-bold">Excel Pratama</h1>
+            <div class="mt-1.5 flex items-center gap-2">
+                <span id="lockHandle" class="font-mono-data text-xs text-gray-500">@admin</span>
+                <span id="lockBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212]">Admin</span>
+            </div>
+            <p class="mt-3 text-xs text-gray-500">Masukkan kata sandi untuk membuka sesi tanpa kehilangan halaman terakhir.</p>
+        </div>
+        <form onsubmit="unlockDemo(event)" class="mt-6 space-y-4">
+            <input id="lockPass" type="password" placeholder="Masukkan password (atau klik langsung)..."
+                   class="w-full px-4 py-3.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm text-center focus:bg-white focus:border-[#111111] focus:outline-none">
+            <button type="submit" class="w-full px-5 py-3.5 rounded-2xl bg-[#111111] text-white text-sm font-semibold hover:bg-gray-800">
+                Buka Kunci &amp; Lanjutkan
+            </button>
+        </form>
+        <div class="mt-6 pt-5 border-t border-gray-100 flex justify-between text-xs">
+            <span class="text-gray-400">Auto-lock idle 30 menit</span>
+            <button type="button" onclick="goScreen('login')" class="font-semibold text-[#111111] hover:underline">Ganti Akun</button>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     4. SCREEN: ADMIN DASHBOARD
+     ========================================================= -->
+<section id="screen-admin-dashboard" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Panel Administrasi &amp; Keamanan</span>
+            <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">Selamat datang, Excel Pratama</h1>
+            <p class="mt-1 text-sm text-gray-500">Kelola akun pengguna, paket layanan, dan pantau aktivitas keamanan sistem.</p>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" onclick="goScreen('error-403')" class="px-4 py-2.5 rounded-full bg-white border border-gray-200 text-xs font-semibold text-gray-700 hover:border-[#111111]">Simulasi 403</button>
+            <button type="button" onclick="goScreen('admin-users')" class="px-5 py-2.5 rounded-full bg-[#111111] text-white text-xs font-semibold hover:bg-gray-800">Kelola User &rarr;</button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="rounded-3xl bg-[#9EF05B] border border-[#8CE046] p-6">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#111111]/75">User Aktif</span>
+            <p class="mt-4 font-mono-data text-4xl font-extrabold">5</p>
+            <p class="mt-1 text-xs font-medium text-[#111111]/75">1 akun nonaktif (revoked)</p>
+        </div>
+        <div class="bento-card p-6">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Paket Layanan</span>
+            <p class="mt-4 font-mono-data text-4xl font-extrabold">6</p>
+            <p class="mt-1 text-xs text-gray-500">4 berbasis Kg &middot; 2 berbasis Pcs</p>
+        </div>
+        <div class="rounded-3xl bg-[#FEF08A] border border-[#FDE047] p-6">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#854D0E]">Event Keamanan</span>
+            <p class="mt-4 font-mono-data text-4xl font-extrabold">3</p>
+            <p class="mt-1 text-xs font-medium text-[#854D0E]">2 gagal login &middot; 1 blokir 403</p>
+        </div>
+        <div class="bento-card p-6">
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Log Aktivitas</span>
+            <p class="mt-4 font-mono-data text-4xl font-extrabold">48</p>
+            <p class="mt-1 text-xs text-gray-500">Tercatat hari ini</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bento-card p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold">Aktivitas Sistem Terbaru</h2>
+                <button type="button" onclick="goScreen('admin-logs')" class="px-3.5 py-1.5 rounded-full bg-[#F4F6F8] text-xs font-semibold hover:bg-[#ECFCCB]">Lihat Semua</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead><tr class="border-b border-gray-100 text-gray-400 uppercase"><th class="pb-3 pr-3">Waktu</th><th class="pb-3 pr-3">User</th><th class="pb-3 pr-3">Aksi</th><th class="pb-3">Deskripsi</th></tr></thead>
+                    <tbody class="divide-y divide-gray-100">
+                        <tr><td class="py-3 pr-3 font-mono-data text-gray-500">20:48:11</td><td class="py-3 pr-3 font-semibold">@kasir</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full bg-red-50 text-red-700 font-mono-data font-semibold">SECURITY</span></td><td class="py-3 text-gray-600">Percobaan akses ilegal ke /admin/users.php ditolak (403).</td></tr>
+                        <tr><td class="py-3 pr-3 font-mono-data text-gray-500">20:32:04</td><td class="py-3 pr-3 font-semibold">@admin</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-mono-data font-semibold">CRUD</span></td><td class="py-3 text-gray-600">Menonaktifkan akun @kasir_lama (Revoking Access).</td></tr>
+                        <tr><td class="py-3 pr-3 font-mono-data text-gray-500">19:55:29</td><td class="py-3 pr-3 font-semibold">@kasir</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-mono-data font-semibold">CRUD</span></td><td class="py-3 text-gray-600">Transaksi baru WWW-20261207-006 (Cuci Express 3.5 Kg).</td></tr>
+                        <tr><td class="py-3 pr-3 font-mono-data text-gray-500">18:40:15</td><td class="py-3 pr-3 font-semibold">@owner</td><td class="py-3 pr-3"><span class="px-2 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] font-mono-data font-semibold">LOGIN</span></td><td class="py-3 text-gray-600">Login berhasil (Mode Read-Only).</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="lg:col-span-4 bento-card p-6 bg-[#111111] text-white border-[#111111] flex flex-col justify-between">
+            <div>
+                <span class="px-2.5 py-1 rounded-full bg-white/10 text-[#9EF05B] text-[11px] font-semibold">Authorization Preview</span>
+                <h3 class="mt-3 text-lg font-bold">Bandingkan Tampilan Role</h3>
+                <p class="mt-1.5 text-xs text-gray-400">Lihat pemisahan menu dan fitur antara Admin, Kasir, dan Owner (Read-Only).</p>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+                <button type="button" onclick="goScreen('kasir-dashboard')" class="px-4 py-2 rounded-full bg-[#FEF08A] text-[#111111] text-xs font-bold">Lihat Kasir</button>
+                <button type="button" onclick="goScreen('owner-dashboard')" class="px-4 py-2 rounded-full bg-[#9EF05B] text-[#111111] text-xs font-bold">Lihat Owner</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     5. SCREEN: ADMIN DATA USER
+     ========================================================= -->
+<section id="screen-admin-users" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Access Control &middot; Manajemen Akun</span>
+            <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">Data User</h1>
+            <p class="mt-1 text-sm text-gray-500">Aktifkan atau nonaktifkan akun untuk simulasi pencabutan akses (Revoking Access).</p>
+        </div>
+        <button type="button" onclick="document.getElementById('modalAddUser').classList.remove('hidden')" class="px-5 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">+ Tambah User Baru</button>
+    </div>
+
+    <div id="adminUserToast" class="hidden px-5 py-3.5 rounded-2xl bg-[#ECFCCB] border border-[#BEF264] text-[#365314] text-xs font-semibold"></div>
+
+    <div class="bento-card p-6 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-gray-100 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                    <th class="pb-3 pr-4">Nama Lengkap</th>
+                    <th class="pb-3 pr-4">Username</th>
+                    <th class="pb-3 pr-4">Role</th>
+                    <th class="pb-3 pr-4">Status</th>
+                    <th class="pb-3 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="demoUserTbody" class="divide-y divide-gray-100">
+                <tr>
+                    <td class="py-4 pr-4 font-semibold">Excel Pratama</td>
+                    <td class="py-4 pr-4 font-mono-data text-xs text-gray-600">@admin</td>
+                    <td class="py-4 pr-4"><span class="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Admin</span></td>
+                    <td class="py-4 pr-4"><span class="st-badge text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Aktif</span></td>
+                    <td class="py-4 text-right"><button type="button" onclick="toggleRowStatus(this,'@admin')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-semibold">Nonaktifkan</button></td>
+                </tr>
+                <tr>
+                    <td class="py-4 pr-4 font-semibold">Rani Kusuma</td>
+                    <td class="py-4 pr-4 font-mono-data text-xs text-gray-600">@kasir</td>
+                    <td class="py-4 pr-4"><span class="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-[#FEF08A] text-[#854D0E]">Kasir</span></td>
+                    <td class="py-4 pr-4"><span class="st-badge text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Aktif</span></td>
+                    <td class="py-4 text-right"><button type="button" onclick="toggleRowStatus(this,'@kasir')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-semibold">Nonaktifkan</button></td>
+                </tr>
+                <tr>
+                    <td class="py-4 pr-4 font-semibold">Budi Santoso</td>
+                    <td class="py-4 pr-4 font-mono-data text-xs text-gray-600">@owner</td>
+                    <td class="py-4 pr-4"><span class="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-[#111111] text-white">Owner</span></td>
+                    <td class="py-4 pr-4"><span class="st-badge text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Aktif</span></td>
+                    <td class="py-4 text-right"><button type="button" onclick="toggleRowStatus(this,'@owner')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-semibold">Nonaktifkan</button></td>
+                </tr>
+                <tr>
+                    <td class="py-4 pr-4 font-semibold">Siti Nurhaliza</td>
+                    <td class="py-4 pr-4 font-mono-data text-xs text-gray-600">@kasir_lama</td>
+                    <td class="py-4 pr-4"><span class="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-[#FEF08A] text-[#854D0E]">Kasir</span></td>
+                    <td class="py-4 pr-4"><span class="st-badge text-xs font-semibold px-3 py-1 rounded-full bg-red-50 text-red-700">Nonaktif</span></td>
+                    <td class="py-4 text-right"><button type="button" onclick="toggleRowStatus(this,'@kasir_lama')" class="px-3 py-1.5 rounded-full bg-[#ECFCCB] text-[#3F6212] text-xs font-semibold">Aktifkan</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Modal Tambah User -->
+<div id="modalAddUser" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bento-card p-7 bg-white">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold">Tambah User Baru</h2>
+            <button type="button" onclick="document.getElementById('modalAddUser').classList.add('hidden')" class="text-gray-400 hover:text-black text-xl">&times;</button>
+        </div>
+        <form onsubmit="addDemoUser(event)" class="space-y-3">
+            <input id="mUserNama" required placeholder="Nama Lengkap" class="w-full px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm">
+            <input id="mUserHandle" required placeholder="Username (tanpa @)" class="w-full px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-mono-data">
+            <select id="mUserRole" class="w-full px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm">
+                <option value="Kasir">Kasir</option><option value="Admin">Admin</option><option value="Owner">Owner</option>
+            </select>
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalAddUser').classList.add('hidden')" class="px-4 py-2 rounded-full bg-[#F4F6F8] text-xs font-semibold">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-full bg-[#111111] text-white text-xs font-semibold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================
+     6. SCREEN: ADMIN PAKET LAYANAN
+     ========================================================= -->
+<section id="screen-admin-layanan" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Katalog Tarif &amp; Estimasi</span>
+            <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">Paket Layanan</h1>
+        </div>
+        <button type="button" onclick="document.getElementById('modalAddLayanan').classList.remove('hidden')" class="px-5 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">+ Tambah Layanan</button>
+    </div>
+
+    <div id="demoLayananGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div class="bento-card p-6"><div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-01</span><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Per Kg</span></div><h3 class="mt-4 text-lg font-bold">Cuci Komplit Reguler</h3><p class="text-xs text-gray-500 mt-1">Estimasi: 2 Hari</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp 7.000 <span class="text-xs font-normal text-gray-400">/ Kg</span></p></div>
+        <div class="bento-card p-6 ring-2 ring-[#9EF05B]"><div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-02</span><span class="text-xs font-bold px-2.5 py-1 rounded-full bg-[#9EF05B]">Populer &middot; Kg</span></div><h3 class="mt-4 text-lg font-bold">Cuci Express 6 Jam</h3><p class="text-xs text-gray-500 mt-1">Estimasi: 6 Jam</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp 14.000 <span class="text-xs font-normal text-gray-400">/ Kg</span></p></div>
+        <div class="bento-card p-6"><div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-03</span><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Per Kg</span></div><h3 class="mt-4 text-lg font-bold">Cuci Kering Lipat</h3><p class="text-xs text-gray-500 mt-1">Estimasi: 2 Hari</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp 5.500 <span class="text-xs font-normal text-gray-400">/ Kg</span></p></div>
+        <div class="bento-card p-6"><div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-04</span><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Per Kg</span></div><h3 class="mt-4 text-lg font-bold">Setrika Uap Saja</h3><p class="text-xs text-gray-500 mt-1">Estimasi: 1 Hari</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp 4.500 <span class="text-xs font-normal text-gray-400">/ Kg</span></p></div>
+        <div class="bento-card p-6"><div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-05</span><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FEF08A] text-[#854D0E]">Per Pcs</span></div><h3 class="mt-4 text-lg font-bold">Bed Cover Besar</h3><p class="text-xs text-gray-500 mt-1">Estimasi: 3 Hari</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp 28.000 <span class="text-xs font-normal text-gray-400">/ Pcs</span></p></div>
+        <div class="bento-card p-6"><div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-06</span><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#FEF08A] text-[#854D0E]">Per Pcs</span></div><h3 class="mt-4 text-lg font-bold">Dry Clean Jas / Kebaya</h3><p class="text-xs text-gray-500 mt-1">Estimasi: 3 Hari</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp 35.000 <span class="text-xs font-normal text-gray-400">/ Pcs</span></p></div>
+    </div>
+</section>
+
+<!-- Modal Tambah Layanan -->
+<div id="modalAddLayanan" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bento-card p-7 bg-white">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-lg font-bold">Tambah Paket Layanan</h2>
+            <button type="button" onclick="document.getElementById('modalAddLayanan').classList.add('hidden')" class="text-gray-400 hover:text-black text-xl">&times;</button>
+        </div>
+        <form onsubmit="addDemoLayanan(event)" class="space-y-3">
+            <input id="mLynNama" required placeholder="Nama Paket (misal: Cuci Sepatu)" class="w-full px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm">
+            <div class="grid grid-cols-2 gap-3">
+                <select id="mLynSatuan" class="px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm"><option value="Kg">Kg</option><option value="Pcs">Pcs</option></select>
+                <input id="mLynHarga" type="number" required placeholder="Harga (Rp)" class="px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-mono-data">
+            </div>
+            <input id="mLynEst" required placeholder="Estimasi (misal: 2 Hari)" class="w-full px-4 py-2.5 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm">
+            <div class="pt-2 flex justify-end gap-2">
+                <button type="button" onclick="document.getElementById('modalAddLayanan').classList.add('hidden')" class="px-4 py-2 rounded-full bg-[#F4F6F8] text-xs font-semibold">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-full bg-[#111111] text-white text-xs font-semibold">Simpan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- =========================================================
+     7. SCREEN: ADMIN ACTIVITY LOG
+     ========================================================= -->
+<section id="screen-admin-logs" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Accountability &amp; Audit Trail</span>
+        <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">Activity Log</h1>
+    </div>
+    <div class="bento-card p-6 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+            <thead><tr class="border-b border-gray-100 text-gray-400 uppercase"><th class="pb-3 pr-4">Timestamp</th><th class="pb-3 pr-4">User</th><th class="pb-3 pr-4">Kategori</th><th class="pb-3 pr-4">IP</th><th class="pb-3">Keterangan</th></tr></thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 20:48:11</td><td class="py-3.5 pr-4 font-semibold">@kasir</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 font-mono-data font-semibold">SECURITY</span></td><td class="py-3.5 pr-4 font-mono-data">127.0.0.1</td><td class="py-3.5 text-gray-600">Percobaan akses ilegal ke /admin/users.php ditolak (HTTP 403).</td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 20:32:04</td><td class="py-3.5 pr-4 font-semibold">@admin</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-mono-data font-semibold">CRUD</span></td><td class="py-3.5 pr-4 font-mono-data">127.0.0.1</td><td class="py-3.5 text-gray-600">Menonaktifkan akun @kasir_lama (Revoking Access).</td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 20:10:42</td><td class="py-3.5 pr-4 font-semibold">@guest</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 font-mono-data font-semibold">SECURITY</span></td><td class="py-3.5 pr-4 font-mono-data">127.0.0.1</td><td class="py-3.5 text-gray-600">Gagal login 3/3 berturut-turut — diarahkan ke blokir 30 detik.</td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 19:55:29</td><td class="py-3.5 pr-4 font-semibold">@kasir</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-mono-data font-semibold">CRUD</span></td><td class="py-3.5 pr-4 font-mono-data">127.0.0.1</td><td class="py-3.5 text-gray-600">Transaksi baru WWW-20261207-006 (Aulia Rahman — Rp 49.000).</td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 18:40:15</td><td class="py-3.5 pr-4 font-semibold">@owner</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] font-mono-data font-semibold">LOGIN</span></td><td class="py-3.5 pr-4 font-mono-data">127.0.0.1</td><td class="py-3.5 text-gray-600">Login berhasil ke dashboard monitoring omzet (Read-Only).</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- =========================================================
+     8. SCREEN: KASIR DASHBOARD
+     ========================================================= -->
+<section id="screen-kasir-dashboard" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212] text-xs font-semibold">Shift Kasir &middot; <span class="font-mono-data">07:00–21:00 WIB</span></span>
+                <button type="button" onclick="goScreen('error-jam')" class="text-xs text-gray-400 hover:text-black underline">Preview Luar Jam Kerja</button>
+            </div>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">Meja Operasional Kasir</h1>
+        </div>
+        <button type="button" onclick="goScreen('kasir-transaksi')" class="px-5 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">+ Transaksi Baru</button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="rounded-3xl bg-[#9EF05B] border border-[#8CE046] p-6"><span class="text-xs font-bold uppercase text-[#111111]/75">Cucian Hari Ini</span><p class="mt-4 font-mono-data text-4xl font-extrabold">14</p><p class="mt-1 text-xs">Total 52.5 Kg</p></div>
+        <div class="bento-card p-6"><span class="text-xs font-semibold uppercase text-gray-500">Sedang Diproses</span><p class="mt-4 font-mono-data text-4xl font-extrabold">6</p><p class="mt-1 text-xs text-gray-500">2 Antrian &middot; 4 Dicuci</p></div>
+        <div class="rounded-3xl bg-[#FEF08A] border border-[#FDE047] p-6"><span class="text-xs font-bold uppercase text-[#854D0E]">Siap Diambil</span><p class="mt-4 font-mono-data text-4xl font-extrabold">5</p><p class="mt-1 text-xs text-[#854D0E]">2 belum lunas</p></div>
+        <div class="bento-card p-6"><span class="text-xs font-semibold uppercase text-gray-500">Kas Masuk</span><p class="mt-4 font-mono-data text-3xl font-extrabold">Rp 485rb</p><p class="mt-1 text-xs text-gray-500">11 nota Lunas</p></div>
+    </div>
+
+    <div id="kasirBlockAlert" class="hidden p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"></div>
+
+    <div class="bento-card p-6 overflow-x-auto">
+        <h2 class="text-base font-bold mb-4">Antrian &amp; Transaksi Terbaru</h2>
+        <table class="w-full text-left text-sm">
+            <thead>
+                <tr class="border-b border-gray-100 text-[11px] font-semibold uppercase text-gray-400">
+                    <th class="pb-3 pr-4">No. Nota</th><th class="pb-3 pr-4">Pelanggan</th><th class="pb-3 pr-4">Paket</th><th class="pb-3 pr-4">Total</th><th class="pb-3 pr-4">Status Cucian</th><th class="pb-3 pr-4">Bayar</th><th class="pb-3 text-right">Struk</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr data-bayar="Lunas" data-nota="WWW-20261207-001">
+                    <td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-001</td>
+                    <td class="py-3.5 pr-4 font-semibold">Nadia Kusuma</td>
+                    <td class="py-3.5 pr-4 text-xs text-gray-600">Cuci Komplit Reguler (4.5 Kg)</td>
+                    <td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 31.500</td>
+                    <td class="py-3.5 pr-4"><span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#111111] text-white">Diambil</span></td>
+                    <td class="py-3.5 pr-4"><span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Lunas</span></td>
+                    <td class="py-3.5 text-right"><button type="button" onclick="openNota('WWW-20261207-001','Nadia Kusuma','0812-3409-1120','Cuci Komplit Reguler','4.5 Kg',31500,'Lunas','Diambil')" class="px-3 py-1.5 rounded-full bg-[#F4F6F8] hover:bg-[#9EF05B] text-xs font-semibold">Cetak Nota</button></td>
+                </tr>
+                <tr data-bayar="Belum Lunas" data-nota="WWW-20261207-003">
+                    <td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-003</td>
+                    <td class="py-3.5 pr-4 font-semibold">Salsa Putri</td>
+                    <td class="py-3.5 pr-4 text-xs text-gray-600">Bed Cover Besar (2 Pcs)</td>
+                    <td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 56.000</td>
+                    <td class="py-3.5 pr-4">
+                        <select onchange="checkKasirRule(this)" data-prev="Selesai" class="text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">
+                            <option>Antrian</option><option>Dicuci</option><option selected>Selesai</option><option>Diambil</option>
+                        </select>
+                    </td>
+                    <td class="py-3.5 pr-4"><span class="text-xs font-semibold px-3 py-1 rounded-full bg-red-50 text-red-700">Belum Lunas</span></td>
+                    <td class="py-3.5 text-right"><button type="button" onclick="openNota('WWW-20261207-003','Salsa Putri','0813-7780-9034','Bed Cover Besar','2 Pcs',56000,'Belum Lunas','Selesai')" class="px-3 py-1.5 rounded-full bg-[#F4F6F8] hover:bg-[#9EF05B] text-xs font-semibold">Cetak Nota</button></td>
+                </tr>
+                <tr data-bayar="Lunas" data-nota="WWW-20261207-002">
+                    <td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-002</td>
+                    <td class="py-3.5 pr-4 font-semibold">Reza Mahendra</td>
+                    <td class="py-3.5 pr-4 text-xs text-gray-600">Cuci Express 6 Jam (3.0 Kg)</td>
+                    <td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 42.000</td>
+                    <td class="py-3.5 pr-4"><span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#FEF08A] text-[#854D0E]">Dicuci</span></td>
+                    <td class="py-3.5 pr-4"><span class="text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Lunas</span></td>
+                    <td class="py-3.5 text-right"><button type="button" onclick="openNota('WWW-20261207-002','Reza Mahendra','0856-9122-4401','Cuci Express 6 Jam','3.0 Kg',42000,'Lunas','Dicuci')" class="px-3 py-1.5 rounded-full bg-[#F4F6F8] hover:bg-[#9EF05B] text-xs font-semibold">Cetak Nota</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- =========================================================
+     9. SCREEN: KASIR TRANSAKSI BARU (AUTO HITUNG JS)
+     ========================================================= -->
+<section id="screen-kasir-transaksi" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex items-end justify-between gap-4">
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Kasir &middot; Penerimaan Order</span>
+            <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">Input Transaksi Baru</h1>
+        </div>
+        <span class="font-mono-data text-xs font-semibold px-4 py-2 rounded-full bg-white border border-gray-200">WWW-20261207-007</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 bento-card p-6 sm:p-7">
+            <div id="qtyErrBanner" class="hidden mb-4 p-4 rounded-2xl bg-red-50 border border-red-200 text-xs text-red-800 font-semibold">
+                Input Ditolak (Denying Access): Berat / jumlah cucian wajib lebih besar dari 0.
+            </div>
+            <form onsubmit="submitTransaksiDemo(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 mb-1.5">Nama Pelanggan</label>
+                        <input id="tNama" type="text" placeholder="Raka Aditya" oninput="calcTotalDemo()" class="w-full px-4 py-3 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 mb-1.5">No. HP</label>
+                        <input id="tHp" type="text" placeholder="0812-8890-1234" oninput="calcTotalDemo()" class="w-full px-4 py-3 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-mono-data">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-gray-600 mb-1.5">Paket Layanan</label>
+                    <select id="tPaket" onchange="calcTotalDemo()" class="w-full px-4 py-3 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-medium">
+                        <option value="7000" data-nama="Cuci Komplit Reguler" data-satuan="Kg">Cuci Komplit Reguler — Rp 7.000 / Kg</option>
+                        <option value="14000" data-nama="Cuci Express 6 Jam" data-satuan="Kg">Cuci Express 6 Jam — Rp 14.000 / Kg</option>
+                        <option value="28000" data-nama="Bed Cover Besar" data-satuan="Pcs">Bed Cover Besar — Rp 28.000 / Pcs</option>
+                        <option value="35000" data-nama="Dry Clean Jas / Kebaya" data-satuan="Pcs">Dry Clean Jas / Kebaya — Rp 35.000 / Pcs</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 mb-1.5">Berat / Qty</label>
+                        <input id="tQty" type="number" step="0.5" value="3.5" oninput="calcTotalDemo()" class="w-full px-4 py-3 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-mono-data font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-gray-600 mb-1.5">Status Bayar</label>
+                        <select id="tBayar" onchange="calcTotalDemo()" class="w-full px-4 py-3 rounded-2xl bg-[#F4F6F8] border border-gray-200 text-sm font-medium">
+                            <option value="Lunas">Lunas</option>
+                            <option value="Belum Lunas">Belum Lunas</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="px-6 py-3.5 rounded-2xl bg-[#111111] text-white text-sm font-semibold hover:bg-gray-800">
+                    Simpan &amp; Lihat Struk Nota
+                </button>
+            </form>
+        </div>
+
+        <div class="lg:col-span-5 bento-card p-6 bg-white">
+            <p class="text-xs font-bold uppercase text-gray-400">Preview Kalkulasi Real-Time</p>
+            <p class="font-mono-data text-sm font-bold mt-1">WWW-20261207-007</p>
+            <div class="mt-4 space-y-2 text-xs">
+                <div class="flex justify-between"><span class="text-gray-500">Pelanggan</span><span id="pNama" class="font-semibold">Pelanggan Baru</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Paket</span><span id="pPaket" class="font-semibold">Cuci Komplit Reguler</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Berat / Qty</span><span id="pQty" class="font-mono-data font-semibold">3.5 Kg</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Pembayaran</span><span id="pBayar" class="font-semibold text-[#3F6212]">Lunas</span></div>
+            </div>
+            <div class="mt-5 p-5 rounded-2xl bg-[#9EF05B] flex items-center justify-between">
+                <span class="text-xs font-bold uppercase">Total Tagihan</span>
+                <span id="pTotal" class="font-mono-data text-2xl font-extrabold">Rp 24.500</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     10. SCREEN: KASIR DAFTAR CUCIAN
+     ========================================================= -->
+<section id="screen-kasir-daftar" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex justify-between items-end">
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-gray-500">Kasir &middot; Pelacakan Status</span>
+            <h1 class="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight">Daftar Cucian</h1>
+        </div>
+        <button type="button" onclick="goScreen('kasir-transaksi')" class="px-5 py-2.5 rounded-full bg-[#111111] text-white text-xs font-semibold">+ Transaksi Baru</button>
+    </div>
+    <div class="bento-card p-6 overflow-x-auto">
+        <table class="w-full text-left text-sm">
+            <thead><tr class="border-b border-gray-100 text-[11px] font-semibold uppercase text-gray-400"><th class="pb-3 pr-4">Nota</th><th class="pb-3 pr-4">Pelanggan</th><th class="pb-3 pr-4">Layanan</th><th class="pb-3 pr-4">Total</th><th class="pb-3 pr-4">Cucian</th><th class="pb-3 pr-4">Bayar</th><th class="pb-3 text-right">Aksi</th></tr></thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-001</td><td class="py-3.5 pr-4 font-semibold">Nadia Kusuma</td><td class="py-3.5 pr-4 text-xs">Cuci Komplit (4.5 Kg)</td><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 31.500</td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#111111] text-white">Diambil</span></td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFCCB] text-[#3F6212]">Lunas</span></td><td class="py-3.5 text-right"><button type="button" onclick="goScreen('kasir-nota')" class="px-3 py-1 rounded-full bg-[#F4F6F8] text-xs font-semibold">Nota</button></td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-002</td><td class="py-3.5 pr-4 font-semibold">Reza Mahendra</td><td class="py-3.5 pr-4 text-xs">Cuci Express (3.0 Kg)</td><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 42.000</td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFCCB] text-[#3F6212]">Selesai</span></td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFCCB] text-[#3F6212]">Lunas</span></td><td class="py-3.5 text-right"><button type="button" onclick="goScreen('kasir-nota')" class="px-3 py-1 rounded-full bg-[#F4F6F8] text-xs font-semibold">Nota</button></td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-003</td><td class="py-3.5 pr-4 font-semibold">Salsa Putri</td><td class="py-3.5 pr-4 text-xs">Bed Cover (2 Pcs)</td><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 56.000</td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#FEF08A] text-[#854D0E]">Dicuci</span></td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700">Belum Lunas</span></td><td class="py-3.5 text-right"><button type="button" onclick="goScreen('kasir-nota')" class="px-3 py-1 rounded-full bg-[#F4F6F8] text-xs font-semibold">Nota</button></td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">WWW-20261207-005</td><td class="py-3.5 pr-4 font-semibold">Clara Wijaya</td><td class="py-3.5 pr-4 text-xs">Dry Clean Jas (1 Pcs)</td><td class="py-3.5 pr-4 font-mono-data text-xs font-bold">Rp 35.000</td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">Antrian</span></td><td class="py-3.5 pr-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#ECFCCB] text-[#3F6212]">Lunas</span></td><td class="py-3.5 text-right"><button type="button" onclick="goScreen('kasir-nota')" class="px-3 py-1 rounded-full bg-[#F4F6F8] text-xs font-semibold">Nota</button></td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- =========================================================
+     11. SCREEN: CETAK STRUK NOTA
+     ========================================================= -->
+<section id="screen-kasir-nota" class="screen flex-1 flex-col items-center justify-center px-4 py-10">
+    <div class="no-print w-full max-w-md mb-5 flex items-center justify-between">
+        <button type="button" onclick="goScreen('kasir-dashboard')" class="px-4 py-2 rounded-full bg-white border border-gray-200 text-xs font-semibold">&larr; Kembali ke Kasir</button>
+        <button type="button" onclick="window.print()" class="px-5 py-2 rounded-full bg-[#111111] text-white text-xs font-semibold">Cetak Struk</button>
+    </div>
+    <article class="w-full max-w-md bg-white border border-gray-200 rounded-3xl p-8 shadow-bento print:shadow-none print:border-0">
+        <div class="text-center pb-5 border-b border-dashed border-gray-300">
+            <h1 class="text-lg font-extrabold">Wish Wash Wosh</h1>
+            <p class="text-[11px] text-gray-500 mt-0.5">Jl. Merdeka Bersih No. 28, Jakarta &middot; 0811-2233-4455</p>
+        </div>
+        <div class="py-4 border-b border-dashed border-gray-300 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-gray-500">Nomor Nota</span><span id="nKode" class="font-mono-data font-bold">WWW-20261207-001</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Pelanggan</span><span id="nPelanggan" class="font-semibold">Nadia Kusuma</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">No. HP</span><span id="nHp" class="font-mono-data">0812-3409-1120</span></div>
+            <div class="flex justify-between"><span class="text-gray-500">Kasir</span><span>Rani Kusuma</span></div>
+        </div>
+        <div class="py-4 border-b border-dashed border-gray-300 flex justify-between items-start">
+            <div><p id="nPaket" class="text-sm font-bold">Cuci Komplit Reguler</p><p id="nQty" class="font-mono-data text-xs text-gray-500">4.5 Kg</p></div>
+            <p id="nSubtotal" class="font-mono-data text-sm font-bold">Rp 31.500</p>
+        </div>
+        <div class="py-4 border-b border-dashed border-gray-300 space-y-2">
+            <div class="flex justify-between items-center"><span class="text-xs font-bold uppercase text-gray-500">Total</span><span id="nTotal" class="font-mono-data text-2xl font-extrabold">Rp 31.500</span></div>
+            <div class="flex justify-between text-xs"><span class="text-gray-500">Status Bayar</span><span id="nBayar" class="px-3 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-bold">LUNAS</span></div>
+        </div>
+        <p class="pt-5 text-center text-[11px] text-gray-400">Terima kasih! Tunjukkan nota ini saat pengambilan cucian.</p>
+    </article>
+</section>
+
+<!-- =========================================================
+     12. SCREEN: OWNER DASHBOARD (READ-ONLY)
+     ========================================================= -->
+<section id="screen-owner-dashboard" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#111111] text-white text-[11px] font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#9EF05B]"></span> Mode Read-Only &middot; Owner
+            </span>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">Overview Omzet &amp; Performa</h1>
+        </div>
+        <button type="button" onclick="goScreen('owner-laporan')" class="px-5 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">Buka Laporan Detail &rarr;</button>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div class="rounded-3xl bg-[#9EF05B] border border-[#8CE046] p-6"><span class="text-xs font-bold uppercase text-[#111111]/75">Omzet Bulan Ini</span><p class="mt-5 font-mono-data text-3xl font-extrabold">Rp 18.400.000</p><p class="mt-1 text-xs font-medium">+14.2% dibanding bulan lalu</p></div>
+        <div class="bento-card p-6"><span class="text-xs font-semibold uppercase text-gray-500">Cucian Selesai</span><p class="mt-5 font-mono-data text-3xl font-extrabold">412 Nota</p><p class="mt-1 text-xs text-gray-500">1.648 Kg &middot; 96% Tepat Waktu</p></div>
+        <div class="rounded-3xl bg-[#FEF08A] border border-[#FDE047] p-6"><span class="text-xs font-bold uppercase text-[#854D0E]">Rata-rata Harian</span><p class="mt-5 font-mono-data text-3xl font-extrabold">Rp 815.000</p><p class="mt-1 text-xs text-[#854D0E]">Puncak hari Jumat (Rp 1,07 jt)</p></div>
+    </div>
+
+    <div class="bento-card p-6">
+        <h2 class="text-base font-bold mb-5">Tren Omzet 7 Hari Terakhir</h2>
+        <div class="grid grid-cols-7 gap-3 items-end h-48">
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#111111]" style="height:58%"></div><span class="mt-2 text-xs font-bold">Sen</span></div>
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#111111]" style="height:73%"></div><span class="mt-2 text-xs font-bold">Sel</span></div>
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#111111]" style="height:50%"></div><span class="mt-2 text-xs font-bold">Rab</span></div>
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#111111]" style="height:83%"></div><span class="mt-2 text-xs font-bold">Kam</span></div>
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#9EF05B] border border-[#8CE046]" style="height:100%"></div><span class="mt-2 text-xs font-bold">Jum</span></div>
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#111111]" style="height:90%"></div><span class="mt-2 text-xs font-bold">Sab</span></div>
+            <div class="flex flex-col items-center h-full justify-end"><div class="w-10 rounded-2xl bg-[#111111]" style="height:79%"></div><span class="mt-2 text-xs font-bold">Min</span></div>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     13. SCREEN: OWNER LAPORAN TRANSAKSI
+     ========================================================= -->
+<section id="screen-owner-laporan" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex justify-between items-end">
+        <div>
+            <span class="px-3 py-1 rounded-full bg-[#111111] text-white text-[11px] font-semibold">Laporan Read-Only</span>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">Laporan Transaksi</h1>
+        </div>
+        <button type="button" onclick="window.print()" class="no-print px-5 py-2.5 rounded-full bg-[#111111] text-white text-xs font-semibold">Cetak Laporan</button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 bento-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="text-[11px] font-semibold uppercase text-gray-500">Dari</label><input id="oStart" type="date" value="2026-12-04" onchange="filterOwnerRep()" class="mt-1 w-full px-3 py-2 rounded-xl bg-[#F4F6F8] border border-gray-200 font-mono-data text-xs"></div>
+            <div><label class="text-[11px] font-semibold uppercase text-gray-500">Sampai</label><input id="oEnd" type="date" value="2026-12-07" onchange="filterOwnerRep()" class="mt-1 w-full px-3 py-2 rounded-xl bg-[#F4F6F8] border border-gray-200 font-mono-data text-xs"></div>
+            <div><label class="text-[11px] font-semibold uppercase text-gray-500">Bayar</label><select id="oBayar" onchange="filterOwnerRep()" class="mt-1 w-full px-3 py-2 rounded-xl bg-[#F4F6F8] border border-gray-200 text-xs"><option value="all">Semua</option><option value="Lunas">Lunas</option><option value="Belum Lunas">Belum Lunas</option></select></div>
+        </div>
+        <div class="lg:col-span-4 rounded-3xl bg-[#ECFCCB] border border-[#BEF264] p-5 flex flex-col justify-center">
+            <span class="text-xs font-bold uppercase text-[#3F6212]">Total Terfilter</span>
+            <p id="oSumTotal" class="font-mono-data text-2xl font-extrabold mt-1">Rp 273.000</p>
+        </div>
+    </div>
+
+    <div class="bento-card p-6 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+            <thead><tr class="border-b border-gray-100 text-gray-400 uppercase"><th class="pb-3 pr-4">Tanggal</th><th class="pb-3 pr-4">Nota</th><th class="pb-3 pr-4">Pelanggan</th><th class="pb-3 pr-4">Paket</th><th class="pb-3 pr-4">Bayar</th><th class="pb-3 text-right">Nominal</th></tr></thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr class="o-row" data-tgl="2026-12-07" data-bayar="Lunas" data-total="49000"><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07</td><td class="py-3.5 pr-4 font-mono-data font-bold">WWW-20261207-006</td><td class="py-3.5 pr-4 font-semibold">Aulia Rahman</td><td class="py-3.5 pr-4">Cuci Express (3.5 Kg)</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-semibold">Lunas</span></td><td class="py-3.5 text-right font-mono-data font-bold">Rp 49.000</td></tr>
+                <tr class="o-row" data-tgl="2026-12-07" data-bayar="Belum Lunas" data-total="56000"><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07</td><td class="py-3.5 pr-4 font-mono-data font-bold">WWW-20261207-003</td><td class="py-3.5 pr-4 font-semibold">Salsa Putri</td><td class="py-3.5 pr-4">Bed Cover (2 Pcs)</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] font-semibold">Belum Lunas</span></td><td class="py-3.5 text-right font-mono-data font-bold">Rp 56.000</td></tr>
+                <tr class="o-row" data-tgl="2026-12-06" data-bayar="Lunas" data-total="84000"><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-06</td><td class="py-3.5 pr-4 font-mono-data font-bold">WWW-20261206-018</td><td class="py-3.5 pr-4 font-semibold">Maya Sari</td><td class="py-3.5 pr-4">Bed Cover (3 Pcs)</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-semibold">Lunas</span></td><td class="py-3.5 text-right font-mono-data font-bold">Rp 84.000</td></tr>
+                <tr class="o-row" data-tgl="2026-12-05" data-bayar="Lunas" data-total="84000"><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-05</td><td class="py-3.5 pr-4 font-mono-data font-bold">WWW-20261205-014</td><td class="py-3.5 pr-4 font-semibold">Doni Prasetyo</td><td class="py-3.5 pr-4">Cuci Express (6.0 Kg)</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-semibold">Lunas</span></td><td class="py-3.5 text-right font-mono-data font-bold">Rp 84.000</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- =========================================================
+     14. SCREEN: OWNER LOGS
+     ========================================================= -->
+<section id="screen-owner-logs" class="screen flex-1 flex-col max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div>
+        <span class="px-3 py-1 rounded-full bg-[#111111] text-white text-[11px] font-semibold">Audit Log &middot; Read-Only</span>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight">Activity Log Sistem</h1>
+    </div>
+    <div class="bento-card p-6 overflow-x-auto">
+        <table class="w-full text-left text-xs">
+            <thead><tr class="border-b border-gray-100 text-gray-400 uppercase"><th class="pb-3 pr-4">Timestamp</th><th class="pb-3 pr-4">User</th><th class="pb-3 pr-4">Kategori</th><th class="pb-3">Deskripsi</th></tr></thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 20:48:11</td><td class="py-3.5 pr-4 font-semibold">@kasir</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 font-mono-data font-semibold">SECURITY</span></td><td class="py-3.5 text-gray-600">Percobaan akses ilegal ke /admin/users.php ditolak (403 Forbidden).</td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 20:32:04</td><td class="py-3.5 pr-4 font-semibold">@admin</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-mono-data font-semibold">CRUD</span></td><td class="py-3.5 text-gray-600">Menonaktifkan akun @kasir_lama untuk pencabutan hak akses.</td></tr>
+                <tr><td class="py-3.5 pr-4 font-mono-data text-gray-500">2026-12-07 18:40:15</td><td class="py-3.5 pr-4 font-semibold">@owner</td><td class="py-3.5 pr-4"><span class="px-2.5 py-0.5 rounded-full bg-[#FEF08A] text-[#854D0E] font-mono-data font-semibold">LOGIN</span></td><td class="py-3.5 text-gray-600">Owner masuk ke portal monitoring dalam mode Read-Only.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- =========================================================
+     15. SCREEN: ERROR 403 FORBIDDEN
+     ========================================================= -->
+<section id="screen-error-403" class="screen flex-1 flex-col items-center justify-center px-4 py-12">
+    <div class="w-full max-w-lg bento-card p-8 sm:p-10 bg-white text-center">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">Authorization &middot; Role Guard</span>
+        <p class="mt-6 font-mono-data text-6xl font-extrabold tracking-tighter">403</p>
+        <h1 class="mt-2 text-xl sm:text-2xl font-bold">403 Forbidden — Anda tidak memiliki hak akses ke halaman ini</h1>
+        <p class="mt-3 text-sm text-gray-500">Role <span class="font-semibold text-[#111111]">Kasir</span> tidak diizinkan mengakses rute <span class="font-mono-data text-red-600">/admin/users.php</span>.</p>
+        <div class="mt-5 p-4 rounded-2xl bg-[#F4F6F8] text-xs flex justify-between items-center">
+            <span class="text-gray-500">Pengalihan otomatis ke Dashboard Kasir</span>
+            <span class="font-mono-data font-bold"><span id="err403Sec">4</span> detik</span>
+        </div>
+        <div class="mt-3 w-full h-1.5 rounded-full bg-gray-100 overflow-hidden"><div id="err403Bar" class="h-full bg-[#111111] transition-all duration-1000" style="width:100%"></div></div>
+        <div class="mt-7 flex flex-wrap justify-center gap-3">
+            <button type="button" onclick="goScreen('kasir-dashboard')" class="px-6 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">Kembali ke Dashboard</button>
+            <button type="button" id="pause403Btn" onclick="togglePause403()" class="px-5 py-3 rounded-full bg-[#F4F6F8] border border-gray-200 text-xs font-semibold">Jeda Redirect (Screenshot)</button>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     16. SCREEN: ERROR 404 NOT FOUND
+     ========================================================= -->
+<section id="screen-error-404" class="screen flex-1 flex-col items-center justify-center px-4 py-12">
+    <div class="w-full max-w-lg bento-card p-8 sm:p-10 bg-white text-center">
+        <p class="font-mono-data text-6xl font-extrabold tracking-tighter">404</p>
+        <h1 class="mt-2 text-xl sm:text-2xl font-bold">404 Not Found — Halaman yang Anda cari tidak ditemukan</h1>
+        <p class="mt-3 text-sm text-gray-500">Tautan mungkin sudah dipindahkan atau tidak tersedia dalam sistem Wish Wash Wosh.</p>
+        <div class="mt-8 flex justify-center gap-3">
+            <button type="button" onclick="goScreen('login')" class="px-6 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">Kembali ke Beranda</button>
+        </div>
+    </div>
+</section>
+
+<!-- =========================================================
+     17. SCREEN: PEMBATASAN JAM KERJA KASIR
+     ========================================================= -->
+<section id="screen-error-jam" class="screen flex-1 flex-col items-center justify-center px-4 py-12">
+    <div class="w-full max-w-lg bento-card p-8 sm:p-10 bg-white text-center">
+        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FEF08A] border border-[#FACC15] text-[#854D0E] text-xs font-semibold">Access Control &middot; Pembatasan Jam Kerja Kasir</span>
+        <div class="w-16 h-16 rounded-3xl bg-[#111111] text-[#9EF05B] flex items-center justify-center mx-auto mt-6 font-mono-data text-lg font-bold">WIB</div>
+        <h1 class="mt-5 text-2xl font-extrabold">Akses Dibatasi</h1>
+        <p class="mt-2 text-sm text-gray-600">Sistem kasir hanya dapat diakses pada jam operasional <span class="font-mono-data font-bold text-[#111111]">07:00 – 21:00 WIB</span>.</p>
+        <div class="mt-6 grid grid-cols-2 gap-3 text-left">
+            <div class="p-4 rounded-2xl bg-[#F4F6F8]"><span class="text-[11px] uppercase text-gray-400 font-semibold">Waktu Saat Ini</span><p id="jamClock" class="mt-1 font-mono-data text-xl font-bold">21:15:00</p></div>
+            <div class="p-4 rounded-2xl bg-[#ECFCCB]"><span class="text-[11px] uppercase text-[#3F6212] font-semibold">Operasional</span><p class="mt-1 font-mono-data text-xl font-bold">07:00–21:00</p></div>
+        </div>
+        <div class="mt-5 p-4 rounded-2xl bg-[#F4F6F8]">
+            <div class="flex justify-between text-[11px] font-mono-data text-gray-500 mb-2"><span>00:00</span><span class="text-[#3F6212] font-bold">Aktif 07:00–21:00</span><span>24:00</span></div>
+            <div class="w-full h-3 rounded-full bg-gray-200 overflow-hidden flex"><div class="bg-gray-300" style="width:29%"></div><div class="bg-[#9EF05B]" style="width:58.5%"></div><div class="bg-red-300" style="width:12.5%"></div></div>
+        </div>
+        <div class="mt-7 flex justify-center gap-3">
+            <button type="button" onclick="goScreen('login')" class="px-6 py-3 rounded-full bg-[#111111] text-white text-xs font-semibold">Kembali ke Login</button>
+        </div>
+    </div>
+</section>
+
+<script>
+    const screenOrder = [
+        'login','login-err','blokir','lockscreen',
+        'admin-dashboard','admin-users','admin-layanan','admin-logs',
+        'kasir-dashboard','kasir-transaksi','kasir-daftar','kasir-nota',
+        'owner-dashboard','owner-laporan','owner-logs',
+        'error-403','error-404','error-jam'
+    ];
+
+    const roleMenus = {
+        admin: {
+            name: 'Excel Pratama', initials: 'EP', label: 'Admin', handle: '@admin',
+            badgeCls: 'bg-[#ECFCCB] text-[#3F6212] border-[#D9F99D]', home: 'admin-dashboard',
+            tabs: [
+                { id: 'admin-dashboard', label: 'Dashboard' },
+                { id: 'admin-users', label: 'Data User' },
+                { id: 'admin-layanan', label: 'Paket Layanan' },
+                { id: 'admin-logs', label: 'Activity Log' },
+            ]
+        },
+        kasir: {
+            name: 'Rani Kusuma', initials: 'RK', label: 'Kasir', handle: '@kasir',
+            badgeCls: 'bg-[#FEF08A] text-[#854D0E] border-[#FDE047]', home: 'kasir-dashboard',
+            tabs: [
+                { id: 'kasir-dashboard', label: 'Dashboard' },
+                { id: 'kasir-transaksi', label: 'Transaksi Baru' },
+                { id: 'kasir-daftar', label: 'Daftar Cucian' },
+            ]
+        },
+        owner: {
+            name: 'Budi Santoso', initials: 'BS', label: 'Owner', handle: '@owner',
+            badgeCls: 'bg-[#111111] text-white border-[#111111]', home: 'owner-dashboard',
+            tabs: [
+                { id: 'owner-dashboard', label: 'Overview Omzet' },
+                { id: 'owner-laporan', label: 'Laporan Transaksi' },
+                { id: 'owner-logs', label: 'Activity Log' },
+            ]
+        }
+    };
+
+    let activeScreenId = 'login';
+    let lastRoleScreen = 'admin-dashboard';
+    let lastRoleKey = 'admin';
+    let loginAttempts = 0;
+    let blokirInterval = null;
+    let err403Interval = null;
+    let err403Paused = false;
+
+    function goScreen(id) {
+        clearInterval(blokirInterval);
+        clearInterval(err403Interval);
+
+        activeScreenId = id;
+        document.getElementById('screenPicker').value = id;
+
+        // Tampilkan section yang cocok ('login-err' memakai section 'login')
+        const targetElId = (id === 'login-err') ? 'screen-login' : `screen-${id}`;
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const el = document.getElementById(targetElId);
+        if (el) el.classList.add('active');
+
+        // State khusus login-err vs login normal
+        if (id === 'login-err') {
+            loginAttempts = 2;
+            document.getElementById('loginUser').value = 'kasir';
+            document.getElementById('loginErrTitle').textContent = 'Password salah (Percobaan 2/3)';
+            document.getElementById('loginErrBadge').textContent = '2/3';
+            document.getElementById('loginErrBox').classList.remove('hidden');
+        } else if (id === 'login') {
+            loginAttempts = 0;
+            document.getElementById('loginErrBox').classList.add('hidden');
+        }
+
+        // Navbar dinamis untuk halaman role (kecuali cetak nota)
+        const nav = document.getElementById('roleNavbar');
+        if (id.startsWith('admin-') || (id.startsWith('kasir-') && id !== 'kasir-nota') || id.startsWith('owner-')) {
+            const roleKey = id.split('-')[0];
+            lastRoleKey = roleKey;
+            lastRoleScreen = id;
+            renderNavbar(roleKey, id);
+            nav.classList.remove('hidden');
+        } else {
+            nav.classList.add('hidden');
+        }
+
+        if (id === 'blokir') startBlokirTimer(30);
+        if (id === 'error-403') start403Timer();
+        if (id === 'lockscreen') syncLockProfile();
+
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderNavbar(roleKey, activeId) {
+        const cfg = roleMenus[roleKey];
+        document.getElementById('navInitials').textContent = cfg.initials;
+        document.getElementById('navUserName').textContent = cfg.name;
+        const badge = document.getElementById('navRoleBadge');
+        badge.textContent = cfg.label;
+        badge.className = `inline-block mt-0.5 text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${cfg.badgeCls}`;
+        document.getElementById('navBrandBtn').onclick = () => goScreen(cfg.home);
+
+        const desk = document.getElementById('navPills');
+        const mob  = document.getElementById('navPillsMobile');
+        desk.innerHTML = '';
+        mob.innerHTML  = '';
+        cfg.tabs.forEach(t => {
+            const active = (t.id === activeId);
+            const b1 = document.createElement('button');
+            b1.type = 'button';
+            b1.textContent = t.label;
+            b1.onclick = () => goScreen(t.id);
+            b1.className = `px-4 py-2 rounded-full text-sm transition-all ${active ? 'bg-[#9EF05B] text-[#111111] font-semibold' : 'text-gray-600 hover:bg-gray-100 font-medium'}`;
+            desk.appendChild(b1);
+
+            const b2 = document.createElement('button');
+            b2.type = 'button';
+            b2.textContent = t.label;
+            b2.onclick = () => goScreen(t.id);
+            b2.className = `px-3 py-1.5 rounded-full text-xs font-semibold ${active ? 'bg-[#9EF05B] text-[#111111]' : 'bg-white border border-gray-200 text-gray-600'}`;
+            mob.appendChild(b2);
+        });
+    }
+
+    function stepScreen(delta) {
+        const idx = screenOrder.indexOf(activeScreenId);
+        const next = (idx + delta + screenOrder.length) % screenOrder.length;
+        goScreen(screenOrder[next]);
+    }
+
+    function toggleDemoBar(hide) {
+        document.getElementById('demoBar').classList.toggle('hidden', hide);
+        document.getElementById('showDemoBarBtn').classList.toggle('hidden', !hide);
+    }
+
+    // Login handlers
+    function fillLogin(u, p) {
+        document.getElementById('loginUser').value = u;
+        document.getElementById('loginPass').value = p;
+        document.getElementById('loginErrBox').classList.add('hidden');
+    }
+    function triggerWrongLogin() {
+        loginAttempts += 1;
+        if (loginAttempts >= 3) { goScreen('blokir'); return; }
+        document.getElementById('loginErrTitle').textContent = `Password salah (Percobaan ${loginAttempts}/3)`;
+        document.getElementById('loginErrBadge').textContent = `${loginAttempts}/3`;
+        document.getElementById('loginErrBox').classList.remove('hidden');
+    }
+    document.getElementById('demoLoginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const u = document.getElementById('loginUser').value.trim().toLowerCase();
+        const p = document.getElementById('loginPass').value;
+        if (u === 'admin' && p === 'admin123') goScreen('admin-dashboard');
+        else if (u === 'kasir' && p === 'kasir123') goScreen('kasir-dashboard');
+        else if (u === 'owner' && p === 'owner123') goScreen('owner-dashboard');
+        else triggerWrongLogin();
+    });
+
+    // Blokir 30s
+    function startBlokirTimer(sec) {
+        clearInterval(blokirInterval);
+        let rem = sec;
+        const ring = document.getElementById('blokirRing');
+        const txt  = document.getElementById('blokirText');
+        const pill = document.getElementById('blokirPill');
+        const btn  = document.getElementById('blokirBackBtn');
+        const circ = 326.73;
+
+        function render() {
+            txt.textContent = `00:${String(rem).padStart(2,'0')}`;
+            ring.style.strokeDashoffset = (circ * ((30 - rem) / 30)).toFixed(2);
+            if (rem <= 0) {
+                clearInterval(blokirInterval);
+                ring.setAttribute('stroke','#9EF05B');
+                pill.textContent = 'Akses Terbuka';
+                pill.className = 'px-2.5 py-0.5 rounded-full bg-[#ECFCCB] text-[#3F6212] font-semibold';
+                btn.disabled = false;
+                btn.textContent = 'Kembali ke Halaman Login';
+                btn.className = 'w-full px-5 py-3.5 rounded-2xl text-sm font-semibold bg-[#111111] text-white hover:bg-gray-800 cursor-pointer';
+            } else {
+                ring.setAttribute('stroke','#111111');
+                pill.textContent = `Terkunci (${rem} dtk)`;
+                pill.className = 'px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold';
+                btn.disabled = true;
+                btn.textContent = `Tunggu ${rem} detik untuk masuk kembali`;
+                btn.className = 'w-full px-5 py-3.5 rounded-2xl text-sm font-semibold bg-gray-200 text-gray-400 cursor-not-allowed';
+            }
+        }
+        render();
+        if (rem > 0) blokirInterval = setInterval(() => { rem--; render(); }, 1000);
+    }
+
+    // Lockscreen
+    function openLockFromCurrent() { goScreen('lockscreen'); }
+    function syncLockProfile() {
+        const cfg = roleMenus[lastRoleKey] || roleMenus.admin;
+        document.getElementById('lockInitials').textContent = cfg.initials;
+        document.getElementById('lockName').textContent = cfg.name;
+        document.getElementById('lockHandle').textContent = cfg.handle;
+        document.getElementById('lockBadge').textContent = cfg.label;
+    }
+    function unlockDemo(e) { e.preventDefault(); goScreen(lastRoleScreen || 'admin-dashboard'); }
+
+    // Admin Users & Layanan
+    function toggleRowStatus(btn, handle) {
+        const tr = btn.closest('tr');
+        const badge = tr.querySelector('.st-badge');
+        const toast = document.getElementById('adminUserToast');
+        if (badge.textContent.trim() === 'Aktif') {
+            badge.textContent = 'Nonaktif';
+            badge.className = 'st-badge text-xs font-semibold px-3 py-1 rounded-full bg-red-50 text-red-700';
+            btn.textContent = 'Aktifkan';
+            btn.className = 'px-3 py-1.5 rounded-full bg-[#ECFCCB] text-[#3F6212] text-xs font-semibold';
+            toast.textContent = `Revoking Access: Akun ${handle} berhasil dinonaktifkan.`;
+        } else {
+            badge.textContent = 'Aktif';
+            badge.className = 'st-badge text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]';
+            btn.textContent = 'Nonaktifkan';
+            btn.className = 'px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-semibold';
+            toast.textContent = `Allowing Access: Akun ${handle} diaktifkan kembali.`;
+        }
+        toast.classList.remove('hidden');
+    }
+    function addDemoUser(e) {
+        e.preventDefault();
+        const nama = document.getElementById('mUserNama').value.trim();
+        const handle = '@' + document.getElementById('mUserHandle').value.trim().toLowerCase();
+        const role = document.getElementById('mUserRole').value;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="py-4 pr-4 font-semibold">${nama}</td><td class="py-4 pr-4 font-mono-data text-xs text-gray-600">${handle}</td><td class="py-4 pr-4"><span class="text-[11px] font-semibold uppercase px-2.5 py-1 rounded-full bg-[#FEF08A] text-[#854D0E]">${role}</span></td><td class="py-4 pr-4"><span class="st-badge text-xs font-semibold px-3 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Aktif</span></td><td class="py-4 text-right"><button type="button" onclick="toggleRowStatus(this,'${handle}')" class="px-3 py-1.5 rounded-full bg-red-50 text-red-700 text-xs font-semibold">Nonaktifkan</button></td>`;
+        document.getElementById('demoUserTbody').prepend(tr);
+        e.target.reset();
+        document.getElementById('modalAddUser').classList.add('hidden');
+    }
+    function addDemoLayanan(e) {
+        e.preventDefault();
+        const nama = document.getElementById('mLynNama').value.trim();
+        const sat = document.getElementById('mLynSatuan').value;
+        const harga = Number(document.getElementById('mLynHarga').value);
+        const est = document.getElementById('mLynEst').value.trim();
+        const div = document.createElement('div');
+        div.className = 'bento-card p-6';
+        div.innerHTML = `<div class="flex justify-between"><span class="font-mono-data text-xs px-2.5 py-1 rounded-full bg-[#F4F6F8]">LYN-NEW</span><span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#ECFCCB] text-[#3F6212]">Per ${sat}</span></div><h3 class="mt-4 text-lg font-bold">${nama}</h3><p class="text-xs text-gray-500 mt-1">Estimasi: ${est}</p><p class="mt-5 pt-4 border-t border-gray-100 font-mono-data text-2xl font-extrabold">Rp ${harga.toLocaleString('id-ID')} <span class="text-xs font-normal text-gray-400">/ ${sat}</span></p>`;
+        document.getElementById('demoLayananGrid').prepend(div);
+        e.target.reset();
+        document.getElementById('modalAddLayanan').classList.add('hidden');
+    }
+
+    // Kasir rules & auto-calc
+    function checkKasirRule(sel) {
+        const tr = sel.closest('tr');
+        const box = document.getElementById('kasirBlockAlert');
+        if (sel.value === 'Diambil' && tr.dataset.bayar !== 'Lunas') {
+            sel.value = sel.dataset.prev;
+            box.textContent = `Access Control (Denying Access): Nota ${tr.dataset.nota} masih Belum Lunas, tidak boleh diubah menjadi "Diambil".`;
+            box.classList.remove('hidden');
+            return;
+        }
+        sel.dataset.prev = sel.value;
+        box.classList.add('hidden');
+    }
+    function calcTotalDemo() {
+        const sel = document.getElementById('tPaket');
+        const opt = sel.options[sel.selectedIndex];
+        const qty = parseFloat(document.getElementById('tQty').value) || 0;
+        const total = qty > 0 ? Math.round(Number(opt.value) * qty) : 0;
+        document.getElementById('pNama').textContent = document.getElementById('tNama').value.trim() || 'Pelanggan Baru';
+        document.getElementById('pPaket').textContent = opt.dataset.nama;
+        document.getElementById('pQty').textContent = `${qty} ${opt.dataset.satuan}`;
+        document.getElementById('pBayar').textContent = document.getElementById('tBayar').value;
+        document.getElementById('pTotal').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+        if (qty > 0) document.getElementById('qtyErrBanner').classList.add('hidden');
+    }
+    function submitTransaksiDemo(e) {
+        e.preventDefault();
+        const qty = parseFloat(document.getElementById('tQty').value);
+        if (isNaN(qty) || qty <= 0) {
+            document.getElementById('qtyErrBanner').classList.remove('hidden');
+            return;
+        }
+        const opt = document.getElementById('tPaket').options[document.getElementById('tPaket').selectedIndex];
+        const total = Math.round(Number(opt.value) * qty);
+        openNota('WWW-20261207-007', document.getElementById('tNama').value.trim() || 'Raka Aditya', document.getElementById('tHp').value.trim() || '0812-8890-1234', opt.dataset.nama, `${qty} ${opt.dataset.satuan}`, total, document.getElementById('tBayar').value, 'Antrian');
+    }
+    function openNota(kode, pel, hp, paket, qty, total, bayar) {
+        document.getElementById('nKode').textContent = kode;
+        document.getElementById('nPelanggan').textContent = pel;
+        document.getElementById('nHp').textContent = hp;
+        document.getElementById('nPaket').textContent = paket;
+        document.getElementById('nQty').textContent = qty;
+        document.getElementById('nSubtotal').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+        document.getElementById('nTotal').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+        document.getElementById('nBayar').textContent = bayar.toUpperCase();
+        goScreen('kasir-nota');
+    }
+
+    // Owner report filter
+    function filterOwnerRep() {
+        const s = document.getElementById('oStart').value;
+        const e = document.getElementById('oEnd').value;
+        const b = document.getElementById('oBayar').value;
+        let sum = 0;
+        document.querySelectorAll('.o-row').forEach(r => {
+            const ok = (!s || r.dataset.tgl >= s) && (!e || r.dataset.tgl <= e) && (b === 'all' || r.dataset.bayar === b);
+            r.style.display = ok ? '' : 'none';
+            if (ok) sum += Number(r.dataset.total);
+        });
+        document.getElementById('oSumTotal').textContent = `Rp ${sum.toLocaleString('id-ID')}`;
+    }
+
+    // Error 403 timer
+    function start403Timer() {
+        clearInterval(err403Interval);
+        err403Paused = false;
+        let sec = 4;
+        document.getElementById('err403Sec').textContent = sec;
+        document.getElementById('err403Bar').style.width = '100%';
+        document.getElementById('pause403Btn').textContent = 'Jeda Redirect (Screenshot)';
+        err403Interval = setInterval(() => {
+            if (err403Paused) return;
+            sec--;
+            document.getElementById('err403Sec').textContent = Math.max(0, sec);
+            document.getElementById('err403Bar').style.width = `${Math.max(0, (sec / 4) * 100)}%`;
+            if (sec <= 0) goScreen('kasir-dashboard');
+        }, 1000);
+    }
+    function togglePause403() {
+        err403Paused = !err403Paused;
+        document.getElementById('pause403Btn').textContent = err403Paused ? 'Lanjutkan Redirect' : 'Jeda Redirect (Screenshot)';
+    }
+
+    // Live clocks
+    setInterval(() => {
+        const d = new Date();
+        const p = n => String(n).padStart(2,'0');
+        document.getElementById('jamClock').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+        document.getElementById('lockClock').textContent = `${p(d.getHours())}:${p(d.getMinutes())} WIB`;
+    }, 1000);
+</script>
+</body>
+</html>
